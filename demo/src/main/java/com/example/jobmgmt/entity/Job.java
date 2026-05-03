@@ -24,6 +24,15 @@ public class Job {
     private Double packageLpa;
     private String location;
     
+    private String status = "OPEN"; // OPEN, CLOSED
+    
+    @Column(columnDefinition = "TEXT")
+    private String skillsRequired;
+    
+    private LocalDateTime deadline;
+    
+    private String experienceRequired;
+    
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 }

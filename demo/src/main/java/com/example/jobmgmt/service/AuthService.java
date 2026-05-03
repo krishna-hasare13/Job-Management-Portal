@@ -35,7 +35,17 @@ public class AuthService {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
         );
-        String token = jwtUtil.generateToken(request.getEmail());
-        return new AuthResponse(token);
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        String token = jwtUtil.generateToken(user.getEmail());
+        
+        return new AuthResponse(
+                token, 
+                user.getId(), 
+                user.getEmail(), 
+                user.getRole(), 
+                user.getPrn()
+        );
     }
 }
