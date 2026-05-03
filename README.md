@@ -1,17 +1,17 @@
 # Job Management Portal
 
-A full-stack college semester project for managing job listings and applications. Built with Spring Boot backend and React frontend, featuring user authentication, job postings, and job management capabilities.
+A full-stack college semester project for managing job listings, student profiles, and job applications (similar to a University Training and Placement Cell Portal). Built with a **Spring Boot** backend and designed to integrate with a **React** frontend, featuring role-based user authentication, job postings, profile management, and file uploads.
 
 ## 📋 Project Structure
 
-```
+```text
 Job Management Portal/
 ├── demo/                 # Spring Boot backend
 │   ├── src/
 │   ├── pom.xml
 │   └── mvnw
 │
-├── frontend/            # React + Vite frontend
+├── frontend/            # React + Vite frontend (Pending implementation)
 │   ├── src/
 │   ├── package.json
 │   └── vite.config.js
@@ -26,28 +26,29 @@ Before you start, ensure you have the following installed:
 ### Backend Requirements
 - **Java Development Kit (JDK)**: Version 21 or higher
 - **Maven**: Version 3.6 or higher (or use the included `mvnw` wrapper)
-- **PostgreSQL**: Database (or use the configured Supabase instance)
+- **PostgreSQL**: Database (or use the configured Supabase PostgreSQL pooler instance)
 
-### Frontend Requirements
+### Frontend Requirements (Future)
 - **Node.js**: Version 16 or higher
-- **npm**: Version 7 or higher (comes with Node.js)
+- **npm**: Version 7 or higher
 
 ## 📦 Tech Stack
 
 ### Backend
 - **Spring Boot**: 4.0.2
 - **Java**: 21
-- **Spring Security**: For authentication
+- **Spring Security + JWT**: For stateless, role-based authentication
 - **Spring Data JPA**: For database operations
-- **PostgreSQL**: Database
+- **PostgreSQL (Supabase)**: Database
+- **AWS S3 Java SDK**: For handling resume and profile picture uploads
+- **Lombok**: For boilerplate code reduction
 
-### Frontend
+### Frontend (Planned)
 - **React**: 19.2.0
 - **Vite**: Build tool
 - **Tailwind CSS**: UI styling
 - **Axios**: HTTP client
 - **React Router**: Navigation
-- **Supabase**: Authentication and database
 
 ## 🚀 Getting Started
 
@@ -64,199 +65,130 @@ cd "Job Management Portal"
 cd demo
 ```
 
-#### Step 2: Configure Database
+#### Step 2: Configure Database and AWS S3
 
-Edit the database configuration in `src/main/resources/application.properties`:
+Edit the configuration in `src/main/resources/application.properties`:
 
 ```properties
+# Supabase / PostgreSQL Credentials
 spring.datasource.url=jdbc:postgresql://your-host:6543/postgres
 spring.datasource.username=your-username
 spring.datasource.password=your-password
 spring.datasource.driver-class-name=org.postgresql.Driver
-```
 
-The project is pre-configured for **Supabase PostgreSQL**. Update the credentials with your Supabase connection details if needed.
+# AWS S3 Settings (For File Uploads)
+cloud.aws.s3.enabled=true
+cloud.aws.credentials.access-key=your_access_key
+cloud.aws.credentials.secret-key=your_secret_key
+cloud.aws.region.static=your_region
+cloud.aws.s3.bucket=your_bucket_name
+```
 
 #### Step 3: Build the Backend
 
 **Using Maven Wrapper (Windows):**
 ```bash
-mvnw clean install
-```
-
-**Using Maven Wrapper (Linux/Mac):**
-```bash
-./mvnw clean install
+mvnw clean compile
 ```
 
 **Using system Maven (if installed):**
 ```bash
-mvn clean install
+mvn clean compile
 ```
 
 #### Step 4: Run the Backend
 
-**Using Maven Wrapper:**
 ```bash
 mvnw spring-boot:run
 ```
-
-**Using system Maven:**
-```bash
-mvn spring-boot:run
-```
-
-The backend will start on `http://localhost:8080`
-
-### 3. Frontend Setup
-
-#### Step 1: Navigate to Frontend Directory
-
-From the project root:
-```bash
-cd frontend
-```
-
-#### Step 2: Install Dependencies
-
-```bash
-npm install
-```
-
-#### Step 3: Create Environment Configuration (if needed)
-
-Create a `.env` file in the frontend directory with your Supabase configuration:
-
-```env
-VITE_SUPABASE_URL=your-supabase-url
-VITE_SUPABASE_ANON_KEY=your-supabase-key
-```
-
-#### Step 4: Run the Development Server
-
-```bash
-npm run dev
-```
-
-The frontend will start on `http://localhost:5173` (or another available port)
-
-## 📝 Available Scripts
-
-### Backend Scripts
-- `mvnw clean install` - Build the project
-- `mvnw spring-boot:run` - Run the application
-- `mvnw test` - Run tests
-
-### Frontend Scripts
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run lint` - Run ESLint
-- `npm run preview` - Preview production build
+The backend will start on `http://localhost:8080`.
 
 ## 🔌 API Endpoints
 
-The backend provides the following main endpoints:
+The backend provides a comprehensive RESTful API protected by JWT and Role-Based Access Control (RBAC):
 
-### Authentication
-- `POST /api/auth/register` - Register a new user
-- `POST /api/auth/login` - Login user
-- `POST /api/auth/logout` - Logout user
+### Authentication (`/api/auth`)
+- `POST /register` - Register a new user (`STUDENT` or `ADMIN`)
+- `POST /login` - Login user and receive a JWT token + User Role/PRN
 
-### Jobs
-- `GET /api/jobs` - Get all jobs
-- `POST /api/jobs` - Create a new job
-- `GET /api/jobs/{id}` - Get job details
-- `PUT /api/jobs/{id}` - Update a job
-- `DELETE /api/jobs/{id}` - Delete a job
+### Student Profile (`/api/profile`)
+- `GET /` - Fetch the currently logged-in student's profile (CGPA, Branch, Skills, etc.)
+- `PUT /` - Update the student's profile details
 
-## 🔐 Security Features
+### Jobs (`/api/jobs`)
+- `GET /` - Get all open jobs
+- `GET /{id}` - Get specific job details
+- `POST /` - Create a new job posting **(ADMIN Only)**
+- `PUT /{id}` - Update a job posting **(ADMIN Only)**
+- `DELETE /{id}` - Delete/Close a job posting **(ADMIN Only)**
 
-- **JWT Authentication**: Token-based authentication for API security
-- **Spring Security**: Role-based access control
-- **CORS Configuration**: Configured for frontend-backend communication
-- **Password Encryption**: Secure password storage
+### Job Applications (`/api/applications`)
+- `POST /job/{jobId}` - Apply for an open job (Includes resume URL)
+- `GET /my` - View all jobs applied to by the current student
+- `GET /job/{jobId}` - View all applicants for a specific job **(ADMIN Only)**
+- `PUT /{id}/status` - Update an application's status (e.g., APPLIED -> SHORTLISTED) **(ADMIN Only)**
 
-## 📱 Frontend Pages
-
-- **Login Page** (`/login`) - User authentication
-- **Dashboard** (`/dashboard`) - Main application interface
-- Navigation with React Router for seamless user experience
+### File Uploads (`/api/files`)
+- `POST /upload` - Upload a file (e.g., Resume in PDF format) to AWS S3
 
 ## 💾 Database Schema
 
-The application uses the following main entities:
+The application consists of the following core entities:
 
-### User Entity
-```
-- id (Primary Key)
-- username (Unique)
-- email (Unique)
-- password (Encrypted)
-- createdAt
-- updatedAt
-```
+### 1. User Entity
+- `id` (UUID, Primary Key)
+- `email` (Unique)
+- `prn` (Student Roll Number)
+- `password` (Encrypted via BCrypt)
+- `role` (STUDENT or ADMIN)
 
-### Job Entity
-```
-- id (Primary Key)
-- title
-- description
-- company
-- location
-- salary
-- createdBy (Foreign Key to User)
-- createdAt
-- updatedAt
-```
+### 2. StudentProfile Entity
+- `id` (UUID, Primary Key)
+- `user_id` (One-to-One Foreign Key)
+- `branch`
+- `cgpa`
+- `graduationYear`
+- `skills` (Text)
+- `resumeUrl`
 
-## 🔍 Troubleshooting
+### 3. Job Entity
+- `id` (Long, Primary Key)
+- `companyName`
+- `role`
+- `description`
+- `packageLpa`
+- `location`
+- `status` (OPEN/CLOSED)
+- `skillsRequired`
+- `deadline`
+- `experienceRequired`
+- `createdAt`
 
-### Backend Won't Start
-1. Verify Java 21 is installed: `java -version`
-2. Check database connection in `application.properties`
-3. Ensure PostgreSQL/Supabase is accessible
-4. Check for port 8080 conflicts
+### 4. JobApplication Entity
+- `id` (UUID, Primary Key)
+- `user_id` (Many-to-One Foreign Key)
+- `job_id` (Many-to-One Foreign Key)
+- `status` (APPLIED, SHORTLISTED, INTERVIEWED, SELECTED, REJECTED)
+- `appliedAt`
+- `resumeUrl` (Specific to this application)
 
-### Frontend Won't Load
-1. Ensure Node.js is installed: `node -v`
-2. Delete `node_modules` and run `npm install` again
-3. Clear browser cache or use incognito mode
-4. Check that port 5173 is available
+## 🔐 Security Features
 
-### CORS Errors
-- The backend has CORS configuration in `security/config/CorsConfig.java`
-- Ensure frontend URL is whitelisted in the CORS settings
-
-### Database Connection Errors
-- Verify Supabase credentials in `application.properties`
-- Check network connectivity to database host
-- Ensure firewall allows database connections
-
-## 📚 Additional Resources
-
-- [Spring Boot Documentation](https://spring.io/projects/spring-boot)
-- [React Documentation](https://react.dev/)
-- [Vite Documentation](https://vitejs.dev/)
-- [Supabase Documentation](https://supabase.com/docs)
-- [Tailwind CSS Documentation](https://tailwindcss.com/)
+- **JWT Authentication**: Stateless token-based authentication.
+- **Spring Security Method Security**: Utilizes `@PreAuthorize("hasRole('ADMIN')")` to strictly protect admin endpoints.
+- **Global Exception Handling**: Returns clean `ErrorResponse` DTOs with timestamps and statuses for exceptions like `ResourceNotFoundException` and `BadRequestException`.
+- **Password Encryption**: Uses `BCryptPasswordEncoder` for secure storage.
 
 ## 👥 Contributing
 
 This is a college semester project. For modifications or improvements:
-
 1. Create a feature branch
 2. Make your changes
 3. Test thoroughly
 4. Document your changes
 
 ## 📄 License
-
 This project is part of a college semester assignment.
 
-## 📞 Support
-
-For issues or questions, refer to the project documentation or contact the development team.
-
 ---
-
-**Last Updated**: February 2026
+**Last Updated**: May 2026
